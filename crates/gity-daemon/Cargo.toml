@@ -2,7 +2,7 @@
 name = "gity-daemon"
 version = "0.1.2"
 edition = "2021"
-authors = ["Dipankar Sarkar <me@dipankar.name>", "Neul Labs <https://neul.uk>"]
+authors = ["Neul Labs <contact@neullabs.com>"]
 description = "Background daemon for gity - handles file watching, caching, and Git maintenance"
 readme = "README.md"
 documentation = "https://docs.rs/gity-daemon"

@@ -2,7 +2,7 @@
 name = "gity-watch"
 version = "0.1.2"
 edition = "2021"
-authors = ["Dipankar Sarkar <me@dipankar.name>", "Neul Labs <https://neul.uk>"]
+authors = ["Neul Labs <contact@neullabs.com>"]
 description = "Cross-platform file system watcher for gity"
 readme = "README.md"
 documentation = "https://docs.rs/gity-watch"

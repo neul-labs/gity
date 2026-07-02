@@ -2,7 +2,7 @@
 name = "gity-cli"
 version = "0.1.2"
 edition = "2021"
-authors = ["Dipankar Sarkar <me@dipankar.name>", "Neul Labs <https://neul.uk>"]
+authors = ["Neul Labs <contact@neullabs.com>"]
 description = "CLI interface for gity - Git repository acceleration daemon"
 readme = "README.md"
 documentation = "https://docs.rs/gity-cli"
