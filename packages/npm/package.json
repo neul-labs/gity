@@ -25,19 +25,13 @@
     "background-service",
     "git-maintenance"
   ],
-  "author": "Dipankar Sarkar <me@dipankar.name>",
-  "contributors": [
-    {
-      "name": "Neul Labs",
-      "url": "https://neul.uk"
-    }
-  ],
+  "author": "Neul Labs <contact@neullabs.com>",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/neul-labs/gity.git"
   },
-  "homepage": "https://github.com/neul-labs/gity",
+  "homepage": "https://gity.neullabs.com",
   "bugs": {
     "url": "https://github.com/neul-labs/gity/issues"
   },

@@ -7,10 +7,12 @@ Gity is a lightweight, cross-platform daemon that accelerates Git operations on 
 [![Crates.io](https://img.shields.io/crates/v/gity)](https://crates.io/crates/gity)
 [![npm](https://img.shields.io/npm/v/gity-cli)](https://www.npmjs.com/package/gity-cli)
 [![PyPI](https://img.shields.io/pypi/v/gity-cli)](https://pypi.org/project/gity-cli/)
-[![Documentation](https://img.shields.io/badge/docs-neullabs.com-blue)](http://docs.neullabs.com/gity)
+[![Documentation](https://img.shields.io/badge/docs-neullabs.com-blue)](https://docs.neullabs.com/gity)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/neul-labs/gity/blob/main/LICENSE)
-[![Cross-platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-blue)](http://docs.neullabs.com/gity)
+[![Cross-platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-blue)](https://docs.neullabs.com/gity)
 [![Rust](https://img.shields.io/badge/rust-1.75%2B-orange)](https://www.rust-lang.org/)
+
+**[Website](https://gity.neullabs.com)** · **[Documentation](https://docs.neullabs.com/gity)** · **[GitHub](https://github.com/neul-labs/gity)**
 
 ## Cross-Platform Support
 
@@ -105,7 +107,7 @@ npx gity-cli register /path/to/large-repo
 ### Via pip
 
 ```bash
-pip install gity
+pip install gity-cli
 ```
 
 ### Platform Packages
@@ -321,6 +323,20 @@ See [docs/fsmonitor.md](docs/fsmonitor.md#wsl2-windows-subsystem-for-linux) for 
 1. Read [docs/process.md](docs/process.md) for conventions
 2. Open a draft PR early for feedback
 3. Run tests: `cargo test --all`
+
+## Part of the Neul Labs toolchain
+
+Explore the rest of the Neul Labs developer tools:
+
+| Project | Description |
+| --- | --- |
+| [rjest](https://github.com/neul-labs/rjest) | A blazing-fast, Jest-compatible test runner — 100x faster warm runs. |
+| [rpytest](https://github.com/neul-labs/rpytest) | Run your pytest suite faster. Change nothing. |
+| [rninja](https://github.com/neul-labs/rninja) | Drop-in Ninja replacement with built-in caching. |
+| [stkd](https://github.com/neul-labs/stkd) | Stacked diffs for GitHub and GitLab. |
+| [grite](https://github.com/neul-labs/grite) | The issue tracker that lives in your repo. Built for AI agents. |
+
+Learn more at [neullabs.com](https://www.neullabs.com).
 
 ## License
 

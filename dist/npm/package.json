@@ -9,13 +9,13 @@
     "daemon",
     "cli"
   ],
-  "homepage": "https://github.com/neul-labs/gity",
+  "homepage": "https://gity.neullabs.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/neul-labs/gity.git"
   },
   "license": "MIT",
-  "author": "Neul Labs",
+  "author": "Neul Labs <contact@neullabs.com>",
   "bin": {
     "gity": "bin/gity"
   },

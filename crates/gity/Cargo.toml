@@ -2,11 +2,11 @@
 name = "gity"
 version = "0.1.2"
 edition = "2021"
-authors = ["Dipankar Sarkar <me@dipankar.name>", "Neul Labs <https://neul.uk>"]
+authors = ["Neul Labs <contact@neullabs.com>"]
 description = "Make large Git repositories feel instant - a lightweight daemon that accelerates Git operations"
-documentation = "http://docs.neullabs.com/gity"
+documentation = "https://docs.neullabs.com/gity"
 readme = "../../README.md"
-homepage = "https://github.com/neul-labs/gity"
+homepage = "https://gity.neullabs.com"
 repository = "https://github.com/neul-labs/gity"
 license = "MIT"
 keywords = ["git", "fsmonitor", "daemon", "git-performance", "developer-tools"]

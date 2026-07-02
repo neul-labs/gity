@@ -9,7 +9,7 @@ description = "Make large Git repositories feel instant - a lightweight daemon t
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
-    {name = "Neul Labs"}
+    {name = "Neul Labs", email = "contact@neullabs.com"}
 ]
 keywords = ["git", "fsmonitor", "performance", "daemon", "cli"]
 classifiers = [
@@ -31,9 +31,9 @@ classifiers = [
 requires-python = ">=3.8"
 
 [project.urls]
-Homepage = "https://github.com/neul-labs/gity"
+Homepage = "https://gity.neullabs.com"
 Repository = "https://github.com/neul-labs/gity"
-Documentation = "https://github.com/neul-labs/gity#readme"
+Documentation = "https://docs.neullabs.com/gity"
 
 [project.scripts]
 gity = "gity:main"

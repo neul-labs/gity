@@ -39,14 +39,13 @@ keywords = [
     "git-maintenance"
 ]
 authors = [
-    {name = "Dipankar Sarkar", email = "me@dipankar.name"},
-    {name = "Neul Labs", email = "hello@neul.uk"}
+    {name = "Neul Labs", email = "contact@neullabs.com"}
 ]
 
 [project.urls]
-Homepage = "https://github.com/neul-labs/gity"
+Homepage = "https://gity.neullabs.com"
 Repository = "https://github.com/neul-labs/gity"
-Documentation = "http://docs.neullabs.com/gity"
+Documentation = "https://docs.neullabs.com/gity"
 Changelog = "https://github.com/neul-labs/gity/releases"
 Issues = "https://github.com/neul-labs/gity/issues"
 
