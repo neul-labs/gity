@@ -357,11 +357,22 @@ mod tests {
             let (handle, mut receiver) = subscription.into_parts();
             let file_path = canonical_dir.join("notify.txt");
             fs::write(&file_path, "data").expect("write file");
-            let event = timeout(Duration::from_secs(2), receiver.recv())
-                .await
-                .expect("watch timed out")
-                .expect("event");
-            assert!(event.path.ends_with(Path::new("notify.txt")));
+            // Backends may report other paths first (macOS FSEvents can emit an
+            // event for the watched directory itself), so wait for the file's event.
+            let saw_file_event = timeout(Duration::from_secs(5), async {
+                while let Some(event) = receiver.recv().await {
+                    if event.path.ends_with(Path::new("notify.txt")) {
+                        return true;
+                    }
+                }
+                false
+            })
+            .await
+            .expect("watch timed out");
+            assert!(
+                saw_file_event,
+                "stream closed before an event for notify.txt"
+            );
             handle.stop();
         });
     }
