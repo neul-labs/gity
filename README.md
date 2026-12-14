@@ -87,10 +87,9 @@ cargo install gity --features tray
 
 ### Via Homebrew (macOS & Linux)
 
-```bash
-brew tap neul-labs/tap
-brew install gity
-```
+Planned: a `gity` formula for the `neul-labs/tap` Homebrew tap is not published yet ([#2](https://github.com/neul-labs/gity/issues/2)).
+
+> The npm and pip packages download the `gity` binary from GitHub Releases, which are not yet published for v0.1.2 ([#1](https://github.com/neul-labs/gity/issues/1)). Until then, use `cargo install gity`.
 
 ### Via npm
 
@@ -112,9 +111,11 @@ pip install gity-cli
 
 ### Platform Packages
 
-- **Linux**: `.deb` package (see [releases](../../releases))
-- **macOS**: `.pkg` installer (see [releases](../../releases))
-- **Windows**: MSI installer (see [releases](../../releases))
+Planned, not yet published ([#1](https://github.com/neul-labs/gity/issues/1), [#2](https://github.com/neul-labs/gity/issues/2)):
+
+- **Linux**: `.deb` package
+- **macOS**: `.pkg` installer
+- **Windows**: MSI installer
 - **Snap**: `snap install gity`
 - **Chocolatey**: `choco install gity`
 
@@ -330,7 +331,7 @@ Explore the rest of the Neul Labs developer tools:
 
 | Project | Description |
 | --- | --- |
-| [rjest](https://github.com/neul-labs/rjest) | A blazing-fast, Jest-compatible test runner — 100x faster warm runs. |
+| [rjest](https://github.com/neul-labs/rjest) | A blazing-fast, Jest-compatible test runner with a warm Rust daemon. |
 | [rpytest](https://github.com/neul-labs/rpytest) | Run your pytest suite faster. Change nothing. |
 | [rninja](https://github.com/neul-labs/rninja) | Drop-in Ninja replacement with built-in caching. |
 | [stkd](https://github.com/neul-labs/stkd) | Stacked diffs for GitHub and GitLab. |
