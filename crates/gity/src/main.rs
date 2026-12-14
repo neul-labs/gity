@@ -258,7 +258,8 @@ async fn run_fsmonitor_helper(
                     if cached_gen == known_gen {
                         // Generation unchanged, return cached snapshot (empty dirty paths)
                         if let Ok(Some(snapshot)) = cache.read(&repo_path) {
-                            return emit_fsmonitor_payload(version, &snapshot).map_err(map_io_error);
+                            return emit_fsmonitor_payload(version, &snapshot)
+                                .map_err(map_io_error);
                         }
                     }
                 }
@@ -416,7 +417,10 @@ async fn run_db_stats() -> Result<(), CliError> {
 
     println!("Database Statistics:");
     println!("  Data directory: {}", paths.data_dir().display());
-    println!("  Metadata size: {}", format_bytes(stats.metadata_size_bytes));
+    println!(
+        "  Metadata size: {}",
+        format_bytes(stats.metadata_size_bytes)
+    );
     println!("  Logs size: {}", format_bytes(stats.logs_size_bytes));
     println!(
         "  Total size: {}",
@@ -441,19 +445,10 @@ async fn run_db_compact() -> Result<(), CliError> {
     let after_size = after.metadata_size_bytes + after.logs_size_bytes;
 
     println!("Compaction complete.");
-    println!(
-        "  Before: {}",
-        format_bytes(before_size)
-    );
-    println!(
-        "  After: {}",
-        format_bytes(after_size)
-    );
+    println!("  Before: {}", format_bytes(before_size));
+    println!("  After: {}", format_bytes(after_size));
     if before_size > after_size {
-        println!(
-            "  Reclaimed: {}",
-            format_bytes(before_size - after_size)
-        );
+        println!("  Reclaimed: {}", format_bytes(before_size - after_size));
     }
     Ok(())
 }
@@ -463,10 +458,7 @@ async fn run_db_prune_logs(older_than_days: u64) -> Result<(), CliError> {
     let storage = StorageContext::new(paths.data_dir()).map_err(map_storage_error)?;
 
     let max_age = Duration::from_secs(older_than_days * 24 * 60 * 60);
-    println!(
-        "Pruning log entries older than {} days...",
-        older_than_days
-    );
+    println!("Pruning log entries older than {} days...", older_than_days);
 
     let pruned = storage
         .prune_old_log_entries(max_age)

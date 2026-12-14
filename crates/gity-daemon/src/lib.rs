@@ -561,12 +561,12 @@ pub struct IdleScheduleConfig {
 impl Default for IdleScheduleConfig {
     fn default() -> Self {
         Self {
-            prefetch_idle_secs: 300,        // 5 minutes
-            maintenance_idle_secs: 600,     // 10 minutes
+            prefetch_idle_secs: 300,    // 5 minutes
+            maintenance_idle_secs: 600, // 10 minutes
             enabled: true,
-            log_prune_interval_secs: 3600,  // 1 hour
-            log_max_age_secs: 604800,       // 7 days
-            compact_interval_secs: 3600,    // 1 hour
+            log_prune_interval_secs: 3600, // 1 hour
+            log_max_age_secs: 604800,      // 7 days
+            compact_interval_secs: 3600,   // 1 hour
         }
     }
 }
@@ -727,7 +727,14 @@ impl<S: MetadataStore> Runtime<S> {
         fsmonitor_helper: Option<String>,
         log_tree: Option<sled::Tree>,
     ) -> Self {
-        Self::with_data_dir(store, watcher, notifications, fsmonitor_helper, log_tree, None)
+        Self::with_data_dir(
+            store,
+            watcher,
+            notifications,
+            fsmonitor_helper,
+            log_tree,
+            None,
+        )
     }
 
     pub fn with_data_dir(

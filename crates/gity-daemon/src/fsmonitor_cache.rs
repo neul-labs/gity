@@ -136,7 +136,8 @@ impl FsMonitorCache {
             if offset + 2 > buffer.len() {
                 return Ok(None);
             }
-            let path_len = u16::from_le_bytes(buffer[offset..offset + 2].try_into().unwrap()) as usize;
+            let path_len =
+                u16::from_le_bytes(buffer[offset..offset + 2].try_into().unwrap()) as usize;
             offset += 2;
 
             if offset + path_len > buffer.len() {
@@ -202,10 +203,7 @@ mod tests {
         let repo_path = PathBuf::from("/test/repo");
         let snapshot = FsMonitorSnapshot {
             repo_path: repo_path.clone(),
-            dirty_paths: vec![
-                PathBuf::from("src/main.rs"),
-                PathBuf::from("Cargo.toml"),
-            ],
+            dirty_paths: vec![PathBuf::from("src/main.rs"), PathBuf::from("Cargo.toml")],
             generation: 42,
         };
 

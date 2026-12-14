@@ -560,9 +560,7 @@ impl StorageContext {
     /// Returns the number of entries pruned.
     pub fn prune_old_log_entries(&self, max_age: Duration) -> StorageResult<usize> {
         let log_tree = self.log_tree()?;
-        let cutoff = SystemTime::now()
-            .checked_sub(max_age)
-            .unwrap_or(UNIX_EPOCH);
+        let cutoff = SystemTime::now().checked_sub(max_age).unwrap_or(UNIX_EPOCH);
         let cutoff_nanos = cutoff
             .duration_since(UNIX_EPOCH)
             .unwrap_or_else(|_| Duration::from_secs(0))
