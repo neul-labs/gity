@@ -568,7 +568,7 @@ async fn run_status_command(
 ) -> Result<(), CliError> {
     let paths = GityPaths::discover().map_err(map_io_error)?;
     let cache = StatusCache::new(paths.data_dir()).map_err(map_io_error)?;
-    let cached = cache.load(repo_path.as_path()).map_err(map_io_error)?;
+    let cached = cache.load_or_miss(repo_path.as_path());
     let cached_detail = cached.clone();
     let known_generation = cached.as_ref().map(|detail| detail.generation);
     let response = request_with_restart(
