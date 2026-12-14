@@ -253,7 +253,10 @@ mod tests {
     fn display_trait_works() {
         let path = PathBuf::from("/home/user/repo");
         let validated = ValidatedPath::new(path).unwrap();
-        assert_eq!(format!("{}", validated), "/home/user/repo");
+        // Normalization rebuilds the path with the platform separator, so on
+        // Windows this displays as /home\user\repo.
+        let expected = Path::new("/home").join("user").join("repo");
+        assert_eq!(format!("{}", validated), expected.display().to_string());
     }
 
     #[test]
