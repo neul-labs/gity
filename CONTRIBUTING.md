@@ -95,3 +95,12 @@ By contributing to Gity, you agree that your contributions will be licensed unde
 ## Questions?
 
 Feel free to open an issue for any questions about contributing.
+
+## Roadmap, labels and mentorship
+
+- All open work is on the public roadmap board: https://github.com/orgs/neul-labs/projects/1
+- `good first issue` marks small, self-contained items; `help wanted` marks work the maintainers would welcome; `agent-ready` marks issues that name the files involved and have "Done when" criteria, suitable for a coding agent.
+- Comment on an issue to claim it before you start.
+- `AGENTS.md` lists the build, test and lint commands and the project layout.
+- If you'd like ongoing guidance while you contribute, see the [Open Source Mentorship Programme](https://github.com/orgs/neul-labs/discussions/1).
+- Questions are welcome in [Q&A](https://github.com/neul-labs/gity/discussions/categories/q-a).
