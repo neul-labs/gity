@@ -192,36 +192,56 @@ fn is_wsl() -> bool {
         .unwrap_or(false)
 }
 
+/// Whether `path` is a WSL mount of a Windows drive: `/mnt/<one ASCII letter>`
+/// followed by `/` or the end of the path. `/mnt/wsl` or `/mnt/data` are
+/// ordinary Linux mounts.
 #[cfg(target_os = "linux")]
 fn is_windows_filesystem(path: &Path) -> bool {
-    // Check if path starts with /mnt/ (typical WSL mount point for Windows drives)
-    let path_str = path.to_string_lossy();
-    if path_str.starts_with("/mnt/") && path_str.len() > 5 {
-        // /mnt/c, /mnt/d, etc.
-        let after_mnt = &path_str[5..];
-        if let Some(first_char) = after_mnt.chars().next() {
-            if first_char.is_ascii_alphabetic() {
-                return true;
-            }
+    is_windows_drive_path(&path.to_string_lossy())
+}
+
+#[cfg(target_os = "linux")]
+fn is_windows_drive_path(path: &str) -> bool {
+    let Some(rest) = path.strip_prefix("/mnt/") else {
+        return false;
+    };
+    let mut chars = rest.chars();
+    match chars.next() {
+        Some(letter) if letter.is_ascii_alphabetic() => {
+            matches!(chars.next(), None | Some('/'))
         }
+        _ => false,
     }
-    false
 }
 
 #[cfg(target_os = "linux")]
 fn is_network_filesystem(path: &Path) -> bool {
     use std::process::Command;
-    // Use df to check filesystem type
-    if let Ok(output) = Command::new("df").arg("-T").arg(path).output() {
-        let stdout = String::from_utf8_lossy(&output.stdout).to_lowercase();
-        // Common network filesystem types
-        return stdout.contains("nfs")
-            || stdout.contains("cifs")
-            || stdout.contains("smb")
-            || stdout.contains("sshfs")
-            || stdout.contains("fuse.sshfs");
+    // Ask df for the filesystem type column only, so the device name and
+    // mount point (e.g. `vg-smbshare`, `/srv/nfs-cache`) are not matched.
+    let Ok(output) = Command::new("df").arg("--output=fstype").arg(path).output() else {
+        return false;
+    };
+    if !output.status.success() {
+        return false;
     }
-    false
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .skip(1) // header: "Type"
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .is_some_and(is_network_fstype)
+}
+
+/// Whether a filesystem type reported by `df` is a network filesystem.
+#[cfg(target_os = "linux")]
+fn is_network_fstype(fstype: &str) -> bool {
+    let fstype = fstype.to_ascii_lowercase();
+    fstype.starts_with("nfs")
+        || matches!(
+            fstype.as_str(),
+            "cifs" | "smb" | "smbfs" | "smb3" | "sshfs" | "fuse.sshfs"
+        )
 }
 
 async fn run_list_command(address: &str, stats: bool) -> Result<(), CliError> {
@@ -928,5 +948,46 @@ mod tests {
         assert_eq!(decision.stdout, "boom");
         assert!(decision.stderr.is_none());
         assert!(decision.to_cache.is_none());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn windows_drive_paths_are_single_letters_under_mnt() {
+        for path in ["/mnt/c", "/mnt/c/", "/mnt/c/x", "/mnt/D/projects/repo"] {
+            assert!(is_windows_drive_path(path), "{path}");
+        }
+        for path in [
+            "/mnt/wsl",
+            "/mnt/wsl/repo",
+            "/mnt/data",
+            "/mnt/backup/repo",
+            "/mnt/",
+            "/mnt",
+            "/mnt/1",
+            "/home/user/mnt/c",
+            "/mnt/cd",
+        ] {
+            assert!(!is_windows_drive_path(path), "{path}");
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn network_fstypes_are_matched_by_type_only() {
+        for fstype in [
+            "nfs",
+            "nfs4",
+            "NFS4",
+            "cifs",
+            "smb3",
+            "smbfs",
+            "sshfs",
+            "fuse.sshfs",
+        ] {
+            assert!(is_network_fstype(fstype), "{fstype}");
+        }
+        for fstype in ["ext4", "xfs", "btrfs", "tmpfs", "9p", "overlay", "fuse", ""] {
+            assert!(!is_network_fstype(fstype), "{fstype}");
+        }
     }
 }
