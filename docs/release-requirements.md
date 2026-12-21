@@ -4,6 +4,8 @@ This document outlines the requirements and setup for publishing Gity to various
 
 ## Version Bump Process
 
+0. Add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`. The release workflow uses it as the release notes and fails if it is missing.
+
 1. Update version in `crates/gity/Cargo.toml`:
    ```toml
    [package]

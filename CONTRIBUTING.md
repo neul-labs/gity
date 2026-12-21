@@ -88,6 +88,12 @@ When filing issues, please include:
 - Logs (`RUST_LOG=info gity daemon run`)
 - Platform details (OS, Git version, Rust version)
 
+## Releasing
+
+Maintainers only. Add the release's entries under a new `## [X.Y.Z] - YYYY-MM-DD` heading in `CHANGELOG.md`, bump the version in `crates/gity/Cargo.toml`, and merge that to `main`.
+Then tag the merge commit `vX.Y.Z` and push the tag (`git tag vX.Y.Z && git push origin vX.Y.Z`).
+The release workflow builds the binaries, creates the GitHub Release with that `CHANGELOG.md` section in its notes, and publishes the packages. It stops before releasing if `CHANGELOG.md` has no section for the tag. See [docs/release-requirements.md](docs/release-requirements.md) for secrets and trusted publishing.
+
 ## License
 
 By contributing to Gity, you agree that your contributions will be licensed under the MIT License.
