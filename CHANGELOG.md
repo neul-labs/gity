@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `gity register` only treats `/mnt/<drive letter>` paths as Windows drives under WSL, and detects network filesystems from the filesystem type alone, so paths like `/mnt/wsl` or `/mnt/data` no longer get a wrong warning.
+- A corrupt status cache entry is now treated as a cache miss instead of an error.
+- Windows builds: `git2` updated to 0.20 so libgit2 links.
+
+### Changed
+
+- Updated locked dependencies flagged by `cargo audit`.
+- Crate manifests now declare the MIT license.
+
 ## [0.1.2] - 2026-05-10
 
 ### Added
