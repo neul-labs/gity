@@ -321,6 +321,8 @@ See [docs/fsmonitor.md](docs/fsmonitor.md#wsl2-windows-subsystem-for-linux) for 
 
 ## Contributing
 
+New contributors are welcome. Pick a [good first issue](https://github.com/neul-labs/gity/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), comment "I'd like to take this", and see [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and open a PR.
+
 1. Read [docs/process.md](docs/process.md) for conventions
 2. Open a draft PR early for feedback
 3. Run tests: `cargo test --all`
