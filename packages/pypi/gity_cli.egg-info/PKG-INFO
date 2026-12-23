@@ -2,7 +2,7 @@ Metadata-Version: 2.4
 Name: gity-cli
 Version: 0.1.2
 Summary: Make large Git repositories feel instant — a lightweight cross-platform daemon that accelerates git status and maintenance via fsmonitor and file watching
-Author-email: Dipankar Sarkar <me@dipankar.name>, Neul Labs <hello@neul.uk>
+Author-email: Dipankar Sarkar <25072+dipankar@users.noreply.github.com>, Neul Labs <hello@neul.uk>
 License: MIT
 Project-URL: Homepage, https://github.com/neul-labs/gity
 Project-URL: Repository, https://github.com/neul-labs/gity
