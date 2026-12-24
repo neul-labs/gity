@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- fsmonitor docs now describe how generation tokens actually work.
+
 ### Fixed
 
 - `gity register` only treats `/mnt/<drive letter>` paths as Windows drives under WSL, and detects network filesystems from the filesystem type alone, so paths like `/mnt/wsl` or `/mnt/data` no longer get a wrong warning.
