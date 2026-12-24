@@ -7,7 +7,7 @@ mod logging;
 
 use crate::{
     logs::LogBook,
-    metrics::{collect_resource_snapshot, MetricsRegistry},
+    metrics::MetricsRegistry,
 };
 use async_nng::AsyncSocket;
 use async_trait::async_trait;
@@ -220,7 +220,7 @@ impl<S: MetadataStore> Daemon<S> {
             },
             DaemonCommand::Metrics => match self.store.list_repos() {
                 Ok(repos) => {
-                    let resource = collect_resource_snapshot();
+                    let resource = self.metrics.resource_snapshot();
                     let mut snapshot = self.metrics.snapshot();
                     snapshot.global = GlobalMetrics {
                         pending_jobs: self.scheduler.len(),
