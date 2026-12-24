@@ -14,7 +14,7 @@ Gity implements the fsmonitor protocol by:
 
 ## Protocol
 
-Gity implements **fsmonitor protocol version 2** (Git 2.37+).
+Gity implements **fsmonitor hook protocol version 2**, which Git has supported since Git 2.26.
 
 ### Query Format
 
@@ -46,11 +46,12 @@ If nothing changed, the response is just:
 
 ### Token Semantics
 
-Gity uses a **generation counter** as the token:
+Gity uses a **generation counter** as the token and keeps one dirty path set per repo:
 
-- Each filesystem event increments the generation
-- When Git queries with an old generation, gity returns all paths that changed since then
-- When Git queries with the current generation and nothing changed, gity returns an empty path list
+- Filesystem events add paths to the repo's dirty set without bumping the generation
+- Each query drains that dirty set
+- The generation is bumped when a query returns changed paths, or when the client sends a stale token
+- If the dirty set is empty and the token matches the current generation, gity returns the same token and an empty path list
 
 ## Implementation Details
 
@@ -110,27 +111,24 @@ This works correctly because:
 
 ### Generation Tokens
 
-The generation token provides consistency guarantees:
+The generation token tracks whether a query has consumed the dirty set:
 
 ```
 Timeline:
 ────────────────────────────────────────────────────►
-    gen=1       gen=2       gen=3       gen=4
-      │           │           │           │
-   file.rs    src/lib.rs    (idle)    Cargo.toml
-   changed    changed                  changed
+    gen=1       gen=2       gen=3
+      │           │           │
+   file.rs    src/lib.rs    (idle)
+   changed    changed
 
-Query with token=1:
-  Returns: file.rs, src/lib.rs, Cargo.toml (gen=4)
+Query (any token):
+  Drains the dirty set and returns file.rs, src/lib.rs (gen=2)
 
-Query with token=4:
-  Returns: (empty list, gen=4)
+Next query with token=2:
+  Dirty set is empty, returns an empty path list (gen=2)
 ```
 
-The generation increments:
-
-- When the dirty paths set is drained for a query
-- When new file events are recorded
+There is one dirty set per repo, drained by each query; the generation is bumped when a query returns paths or receives a stale token.
 
 ### Reconciliation After Downtime
 
