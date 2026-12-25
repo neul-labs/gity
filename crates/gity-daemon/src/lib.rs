@@ -5,10 +5,7 @@ mod metrics;
 
 mod logging;
 
-use crate::{
-    logs::LogBook,
-    metrics::MetricsRegistry,
-};
+use crate::{logs::LogBook, metrics::MetricsRegistry};
 use async_nng::AsyncSocket;
 use async_trait::async_trait;
 use bincode::Options as BincodeOptions;
