@@ -105,18 +105,23 @@ pub struct ResourceSnapshot {
 mod tests {
     use super::*;
 
-    #[test]
-    fn resource_snapshot_reports_cpu_between_calls() {
-        let metrics = MetricsRegistry::default();
-        let _ = metrics.resource_snapshot();
-
-        // Burn CPU on this thread so the process accumulates measurable time.
+    fn burn_cpu(duration: std::time::Duration) {
         let start = std::time::Instant::now();
         let mut acc: u64 = 0;
-        while start.elapsed() < std::time::Duration::from_millis(200) {
+        while start.elapsed() < duration {
             acc = acc.wrapping_add(std::hint::black_box(1));
         }
         std::hint::black_box(acc);
+    }
+
+    #[test]
+    fn resource_snapshot_reports_cpu_between_calls() {
+        let metrics = MetricsRegistry::default();
+        // Burn CPU before the first sample too: sysinfo reports nothing until the
+        // process has nonzero tick counts, and a fresh test process may have none.
+        burn_cpu(std::time::Duration::from_millis(200));
+        let _ = metrics.resource_snapshot();
+        burn_cpu(std::time::Duration::from_millis(200));
 
         let snapshot = metrics.resource_snapshot();
         assert!(
