@@ -6,7 +6,7 @@ Deep dive into how Gity implements Git's fsmonitor protocol.
 
 Git's fsmonitor feature allows an external process to tell Git which files have changed since the last query. This avoids expensive full-tree scans.
 
-Gity implements **fsmonitor protocol version 2** (Git 2.37+).
+Gity implements **fsmonitor protocol version 2** (Git 2.26+).
 
 ## Protocol Details
 
@@ -60,13 +60,21 @@ $ gity fsmonitor-helper 2 "2"
 
 ## Token Semantics
 
-Gity uses a **generation counter** as the token:
+Gity uses a **generation counter** as the token. It keeps **one dirty-path set
+per repository** plus the current generation; there is no per-token history.
 
-- Each filesystem event increments the generation
-- Querying with an old generation returns all paths since then
-- Querying with the current generation returns an empty list
+- Filesystem events only mark paths dirty — they do not bump the generation.
+- A query (`gity status` or `gity fsmonitor-helper`) **drains** the dirty set,
+  so each path is reported to the next query only.
+- The generation is bumped by a query that has something to report (the dirty
+  set was not empty, or the caller's token did not match the current
+  generation). The response carries the new generation.
+- A query with the current generation and an empty dirty set is a no-op: it
+  returns no paths and the same generation.
 
-This provides consistency: you always see all changes that occurred between tokens.
+Because the dirty set is drained per query, an old token does not replay paths
+that were already reported to an earlier query — it returns whatever has
+changed since that query.
 
 ## Working Tree Filtering
 

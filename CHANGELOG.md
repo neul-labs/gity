@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Windows builds: `git2` updated to 0.20 so libgit2 links.
 
 ### Changed
+- fsmonitor docs now describe how generation tokens actually work.
 
 - Updated locked dependencies flagged by `cargo audit`.
 - Crate manifests now declare the MIT license.
