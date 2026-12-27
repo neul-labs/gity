@@ -33,6 +33,8 @@ $GITY_HOME/
 ├── config/           # Reserved for future settings
 ├── data/
 │   ├── sled/         # Metadata database
+│   ├── logs/         # Sled log database
+│   ├── fsmonitor_cache/ # Per-generation fsmonitor change cache
 │   └── status_cache/ # Cached status results
 └── logs/
     └── daemon.log    # Daemon logs
@@ -56,8 +58,8 @@ IPC socket address used by the daemon's REQ/REP control plane. The CLI, tray, an
 # Change port
 export GITY_DAEMON_ADDR=tcp://127.0.0.1:8888
 
-# Use an in-process address (advanced)
-export GITY_DAEMON_ADDR=inproc://gity-daemon
+# Use a Unix domain socket
+export GITY_DAEMON_ADDR=ipc:///tmp/gity-daemon.sock
 ```
 
 When the CLI launches the daemon (`gity daemon start`), it propagates this value to the daemon process automatically.
@@ -70,7 +72,7 @@ Address for the daemon's PUB/SUB notification socket. `gity events` and `gity lo
 
 | Default |
 |---------|
-| The daemon's default events address (set in code) |
+| `tcp://127.0.0.1:7558` |
 
 **Usage:**
 
@@ -84,15 +86,21 @@ Override this only when you have a reason to relocate the notification stream (e
 
 ### GITY_FSMONITOR_HELPER
 
-Overrides the command string written into `core.fsmonitor` during `gity register`.
+Overrides the command string written into `core.fsmonitor`.
 
-By default Gity uses `gity fsmonitor-helper`, which works whenever the `gity` binary is on `PATH`. Set this variable when you need an absolute path or a custom invocation (for example, when Git runs in an environment with a different `PATH`):
+By default Gity uses the quoted absolute path of the running `gity` binary followed by `fsmonitor-helper` (`fsmonitor_helper_command`), so the helper keeps working when Git runs with a different `PATH`. Set this variable to point at a custom invocation:
 
 ```bash
 export GITY_FSMONITOR_HELPER="/usr/local/bin/gity fsmonitor-helper"
 ```
 
-The override is read by `gity register` and recorded in the repo's `.git/config`.
+The variable is read by the **daemon at start-up** (`run_daemon`), not by `gity register`. Set it in the daemon's environment and restart it for a change to take effect:
+
+```bash
+GITY_FSMONITOR_HELPER="/usr/local/bin/gity fsmonitor-helper" gity daemon start
+# or after exporting it:
+gity daemon stop && gity daemon start
+```
 
 ---
 
