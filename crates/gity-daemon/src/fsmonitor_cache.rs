@@ -244,6 +244,78 @@ mod tests {
         assert!(cache.read_generation(&repo_path).unwrap().is_none());
     }
 
+    fn write_raw(cache: &FsMonitorCache, repo: &Path, bytes: &[u8]) {
+        fs::write(cache.cache_path(repo), bytes).unwrap();
+    }
+
+    fn header(magic: &[u8; 4], version: u8, count: u32, paths_size: u32) -> Vec<u8> {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(magic);
+        buf.push(version);
+        buf.extend_from_slice(&[0u8; 3]);
+        buf.extend_from_slice(&7u64.to_le_bytes());
+        buf.extend_from_slice(&count.to_le_bytes());
+        buf.extend_from_slice(&paths_size.to_le_bytes());
+        buf
+    }
+
+    #[test]
+    fn test_read_short_header_is_none() {
+        let temp = TempDir::new().unwrap();
+        let cache = FsMonitorCache::new(temp.path().join("cache")).unwrap();
+        let repo = PathBuf::from("/test/repo");
+        write_raw(&cache, &repo, &[0u8; 10]);
+
+        assert!(cache.read(&repo).unwrap().is_none());
+        assert!(cache.read_generation(&repo).unwrap().is_none());
+    }
+
+    #[test]
+    fn test_read_wrong_magic_is_none() {
+        let temp = TempDir::new().unwrap();
+        let cache = FsMonitorCache::new(temp.path().join("cache")).unwrap();
+        let repo = PathBuf::from("/test/repo");
+        write_raw(&cache, &repo, &header(b"XXXX", VERSION, 0, 0));
+
+        assert!(cache.read(&repo).unwrap().is_none());
+        assert!(cache.read_generation(&repo).unwrap().is_none());
+    }
+
+    #[test]
+    fn test_read_wrong_version_is_none() {
+        let temp = TempDir::new().unwrap();
+        let cache = FsMonitorCache::new(temp.path().join("cache")).unwrap();
+        let repo = PathBuf::from("/test/repo");
+        write_raw(&cache, &repo, &header(MAGIC, VERSION + 1, 0, 0));
+
+        assert!(cache.read(&repo).unwrap().is_none());
+        assert!(cache.read_generation(&repo).unwrap().is_none());
+    }
+
+    #[test]
+    fn test_read_truncated_entry_header_is_none() {
+        let temp = TempDir::new().unwrap();
+        let cache = FsMonitorCache::new(temp.path().join("cache")).unwrap();
+        let repo = PathBuf::from("/test/repo");
+        write_raw(&cache, &repo, &header(MAGIC, VERSION, 1, 2));
+
+        assert!(cache.read(&repo).unwrap().is_none());
+    }
+
+    #[test]
+    fn test_read_path_length_past_end_is_none() {
+        let temp = TempDir::new().unwrap();
+        let cache = FsMonitorCache::new(temp.path().join("cache")).unwrap();
+        let repo = PathBuf::from("/test/repo");
+        let mut buf = header(MAGIC, VERSION, 1, 100);
+        buf.extend_from_slice(&100u16.to_le_bytes());
+        buf.extend_from_slice(b"short");
+        write_raw(&cache, &repo, &buf);
+
+        assert!(cache.read(&repo).unwrap().is_none());
+        assert_eq!(cache.read_generation(&repo).unwrap(), Some(7));
+    }
+
     #[test]
     fn test_remove() {
         let temp = TempDir::new().unwrap();
