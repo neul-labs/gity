@@ -512,7 +512,7 @@ mod tests {
     use async_trait::async_trait;
     use gity_ipc::{
         DaemonHealth, DaemonMetrics, DaemonResponse, FsMonitorSnapshot, JobKind, JobMetrics,
-        RepoStatus, RepoStatusDetail, RepoSummary,
+        LogEntry, RepoHealthDetail, RepoStatus, RepoStatusDetail, RepoSummary,
     };
     use std::collections::HashMap;
     use std::sync::{Arc, Mutex};
@@ -691,6 +691,89 @@ mod tests {
         assert!(output.contains("repos: 2"));
         assert!(output.contains("/repo/a -> generation 5"));
         assert!(output.contains("/repo/b -> generation 3"));
+    }
+
+    #[test]
+    fn format_repo_health_with_event_and_next_job() {
+        let detail = RepoHealthDetail {
+            repo_path: PathBuf::from("/repo/a"),
+            generation: 7,
+            pending_jobs: 2,
+            watcher_active: true,
+            last_event: Some(SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1234)),
+            dirty_path_count: 3,
+            sled_ok: true,
+            needs_reconciliation: false,
+            throttling_active: false,
+            next_scheduled_job: Some("prefetch".into()),
+        };
+        let output = format_repo_health(&detail);
+        assert!(output.contains("Health report for /repo/a"));
+        assert!(output.contains("generation: 7"));
+        assert!(output.contains("pending jobs: 2"));
+        assert!(output.contains("watcher: active"));
+        assert!(output.contains("last event: 1234 (unix)"));
+        assert!(output.contains("dirty paths: 3"));
+        assert!(output.contains("sled integrity: ok"));
+        assert!(output.contains("needs reconciliation: no"));
+        assert!(output.contains("throttling: off"));
+        assert!(output.contains("next scheduled job: prefetch"));
+    }
+
+    #[test]
+    fn format_repo_health_without_event_or_next_job() {
+        let detail = RepoHealthDetail {
+            repo_path: PathBuf::from("/repo/b"),
+            generation: 1,
+            pending_jobs: 0,
+            watcher_active: false,
+            last_event: None,
+            dirty_path_count: 0,
+            sled_ok: false,
+            needs_reconciliation: true,
+            throttling_active: true,
+            next_scheduled_job: None,
+        };
+        let output = format_repo_health(&detail);
+        assert!(output.contains("watcher: inactive"));
+        assert!(output.contains("last event: none"));
+        assert!(output.contains("sled integrity: ERROR"));
+        assert!(output.contains("needs reconciliation: yes"));
+        assert!(output.contains("throttling: active"));
+        assert!(!output.contains("next scheduled job"));
+    }
+
+    #[test]
+    fn format_logs_empty_and_two_entries() {
+        assert!(format_logs(&[]).contains("no log entries found"));
+
+        let entries = vec![
+            LogEntry {
+                repo_path: PathBuf::from("/repo/a"),
+                message: "first message".into(),
+                timestamp: SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(10),
+            },
+            LogEntry {
+                repo_path: PathBuf::from("/repo/a"),
+                message: "second message".into(),
+                timestamp: SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(20),
+            },
+        ];
+        let output = format_logs(&entries);
+        assert!(output.contains("[10] /repo/a: first message"));
+        assert!(output.contains("[20] /repo/a: second message"));
+    }
+
+    #[test]
+    fn format_fsmonitor_snapshot_without_paths() {
+        let snapshot = FsMonitorSnapshot {
+            repo_path: PathBuf::from("/repo/a"),
+            dirty_paths: Vec::new(),
+            generation: 4,
+        };
+        let output = format_fsmonitor_snapshot(&snapshot);
+        assert!(output.contains("no changes"));
+        assert!(output.contains("generation 4"));
     }
 
     struct TestService {
