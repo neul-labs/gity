@@ -1754,6 +1754,43 @@ mod tests {
         runtime_task.await.unwrap();
     }
 
+    #[test]
+    fn relative_path_handles_inside_root_and_outside() {
+        let repo = Path::new("repo");
+        let inside = repo.join("src").join("main.rs");
+        assert_eq!(
+            relative_path(repo, &inside),
+            Some(PathBuf::from("src").join("main.rs"))
+        );
+        assert_eq!(relative_path(repo, repo), None);
+
+        let outside = Path::new("other").join("file");
+        assert_eq!(relative_path(repo, &outside), Some(outside.clone()));
+    }
+
+    #[test]
+    fn is_git_internal_path_matches_only_git_directory() {
+        assert!(is_git_internal_path(Path::new(".git/index")));
+        assert!(is_git_internal_path(Path::new("sub/.git/HEAD")));
+        assert!(!is_git_internal_path(Path::new(".github/workflows/ci.yml")));
+        assert!(!is_git_internal_path(Path::new("foo.git/bar")));
+        assert!(!is_git_internal_path(Path::new("src/.gitignore")));
+    }
+
+    #[test]
+    fn filter_working_tree_paths_keeps_order_and_drops_internals() {
+        let paths = vec![
+            PathBuf::from("src/main.rs"),
+            PathBuf::from(".git/index"),
+            PathBuf::from("README.md"),
+            PathBuf::from("sub/.git/HEAD"),
+        ];
+        assert_eq!(
+            filter_working_tree_paths(paths),
+            vec![PathBuf::from("src/main.rs"), PathBuf::from("README.md")]
+        );
+    }
+
     fn init_temp_repo() -> (tempfile::TempDir, PathBuf) {
         let dir = tempdir().expect("create temp dir");
         Repository::init(dir.path()).expect("init repo");
