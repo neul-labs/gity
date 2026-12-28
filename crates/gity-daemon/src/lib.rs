@@ -1754,6 +1754,35 @@ mod tests {
         runtime_task.await.unwrap();
     }
 
+    #[test]
+    fn adaptive_poll_interval_selects_band() {
+        let poll_at = |age: Duration| AdaptivePollInterval {
+            last_activity: Instant::now() - age,
+            ..Default::default()
+        };
+
+        let active = poll_at(Duration::from_millis(0));
+        assert_eq!(active.current(), active.active_interval);
+
+        let idle = poll_at(Duration::from_secs(10));
+        assert_eq!(idle.current(), idle.idle_interval);
+
+        let very_idle = poll_at(Duration::from_secs(60));
+        assert_eq!(very_idle.current(), very_idle.very_idle_interval);
+    }
+
+    #[test]
+    fn adaptive_poll_interval_touch_resets_to_active() {
+        let mut poll = AdaptivePollInterval {
+            last_activity: Instant::now() - Duration::from_secs(60),
+            ..Default::default()
+        };
+        assert_eq!(poll.current(), poll.very_idle_interval);
+
+        poll.touch();
+        assert_eq!(poll.current(), poll.active_interval);
+    }
+
     fn init_temp_repo() -> (tempfile::TempDir, PathBuf) {
         let dir = tempdir().expect("create temp dir");
         Repository::init(dir.path()).expect("init repo");
