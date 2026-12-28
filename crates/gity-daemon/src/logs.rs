@@ -159,14 +159,8 @@ fn load_from_tree(tree: &Tree, repo_path: &Path, limit: usize) -> Vec<LogEntry> 
     };
     // Enforce reasonable limits to prevent memory exhaustion
     let max_entries = limit.min(10_000);
-    let entries: Vec<LogEntry> = tree
-        .range(prefix.clone()..)
-        .filter(|res| match res {
-            Ok((key, _)) => key.starts_with(&prefix),
-            Err(_) => false,
-        })
-        .rev()
-        .take(max_entries)
+    let mut entries: Vec<LogEntry> = tree
+        .scan_prefix(&prefix)
         .filter_map(|result| {
             let (_, value) = result.ok()?;
             // Skip oversized entries
@@ -184,6 +178,11 @@ fn load_from_tree(tree: &Tree, repo_path: &Path, limit: usize) -> Vec<LogEntry> 
             })
         })
         .collect();
+    // scan_prefix yields keys (and therefore timestamps) in ascending order,
+    // so keep the newest entries while preserving oldest-first output.
+    if entries.len() > max_entries {
+        entries = entries.split_off(entries.len() - max_entries);
+    }
     entries
 }
 
@@ -204,5 +203,98 @@ impl PersistedLogEntry {
             message: entry.message.clone(),
             timestamp: entry.timestamp,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    fn temp_tree() -> sled::Tree {
+        sled::Config::new()
+            .temporary(true)
+            .open()
+            .unwrap()
+            .open_tree("logs")
+            .unwrap()
+    }
+
+    fn messages(entries: &[LogEntry]) -> Vec<&str> {
+        entries.iter().map(|e| e.message.as_str()).collect()
+    }
+
+    #[test]
+    fn recent_evicts_over_capacity_and_returns_oldest_first() {
+        let book = LogBook::new(2);
+        let repo = Path::new("/repo");
+        book.record(repo, "one");
+        book.record(repo, "two");
+        book.record(repo, "three");
+
+        assert_eq!(messages(&book.recent(repo, 10)), vec!["two", "three"]);
+        assert_eq!(messages(&book.recent(repo, 1)), vec!["three"]);
+    }
+
+    #[test]
+    fn recent_from_tree_matches_memory_order_after_restart() {
+        let tree = temp_tree();
+        let repo = Path::new("/repo");
+        let book = LogBook::with_persistence(10, tree.clone());
+        book.record(repo, "one");
+        book.record(repo, "two");
+        book.record(repo, "three");
+
+        assert_eq!(
+            messages(&book.recent(repo, 10)),
+            vec!["one", "two", "three"]
+        );
+
+        let restarted = LogBook::with_persistence(10, tree);
+        assert_eq!(
+            messages(&restarted.recent(repo, 10)),
+            vec!["one", "two", "three"]
+        );
+        assert_eq!(messages(&restarted.recent(repo, 2)), vec!["two", "three"]);
+    }
+
+    #[test]
+    fn prefixes_for_repos_do_not_mix() {
+        let tree = temp_tree();
+        let repo = Path::new("/repo");
+        let repo2 = Path::new("/repo2");
+        let book = LogBook::with_persistence(10, tree);
+        book.record(repo, "repo-one");
+        book.record(repo2, "repo2-one");
+
+        let restarted = LogBook::with_persistence(10, book.tree.clone().unwrap());
+        assert_eq!(messages(&restarted.recent(repo, 10)), vec!["repo-one"]);
+        assert_eq!(messages(&restarted.recent(repo2, 10)), vec!["repo2-one"]);
+    }
+
+    #[test]
+    fn prune_old_entries_removes_only_old_entries() {
+        let tree = temp_tree();
+        let repo = Path::new("/repo");
+        let old_record = PersistedLogEntry::from_entry(
+            repo,
+            &LogEntryRecord {
+                timestamp: SystemTime::UNIX_EPOCH + Duration::from_secs(1),
+                message: "old".into(),
+            },
+        );
+        let bytes = bounded_bincode().serialize(&old_record).unwrap();
+        tree.insert(
+            log_key(repo, SystemTime::UNIX_EPOCH + Duration::from_secs(1)),
+            bytes,
+        )
+        .unwrap();
+
+        let book = LogBook::with_persistence(10, tree.clone());
+        book.record(repo, "new");
+
+        assert_eq!(book.prune_old_entries(Duration::from_secs(60)), 1);
+        let restarted = LogBook::with_persistence(10, tree);
+        assert_eq!(messages(&restarted.recent(repo, 10)), vec!["new"]);
     }
 }
