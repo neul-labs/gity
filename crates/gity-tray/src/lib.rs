@@ -61,6 +61,7 @@ impl GityTray {
                         handle_info_action(&daemon_address);
                     }
                     EXIT_ID => {
+                        request_daemon_shutdown(&daemon_address);
                         running_clone.store(false, Ordering::SeqCst);
                         break;
                     }
@@ -118,6 +119,26 @@ fn load_icon() -> Result<tray_icon::Icon, TrayError> {
     }
 
     tray_icon::Icon::from_rgba(rgba, width, height).map_err(|e| TrayError::Creation(e.to_string()))
+}
+
+fn request_daemon_shutdown(daemon_address: &str) {
+    let rt = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(e) => {
+            eprintln!("failed to create runtime: {e}");
+            return;
+        }
+    };
+
+    rt.block_on(async {
+        let client = gity_daemon::NngClient::new(daemon_address.to_string());
+        if let Err(e) = client.execute(DaemonCommand::Shutdown).await {
+            eprintln!("failed to stop daemon: {e}");
+        }
+    });
 }
 
 fn handle_info_action(daemon_address: &str) {
