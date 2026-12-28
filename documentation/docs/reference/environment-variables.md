@@ -30,12 +30,14 @@ set GITY_HOME=D:\gity-data
 
 ```
 $GITY_HOME/
-├── config/           # Reserved for future settings
+├── config/              # Reserved for future settings
 ├── data/
-│   ├── sled/         # Metadata database
-│   └── status_cache/ # Cached status results
+│   ├── sled/            # Metadata database
+│   ├── logs/            # Sled log database
+│   ├── fsmonitor_cache/ # Fsmonitor cache files
+│   └── status_cache/    # Cached status results
 └── logs/
-    └── daemon.log    # Daemon logs
+    └── daemon.log       # Daemon logs
 ```
 
 The CLI creates this tree on demand, so first-time commands succeed without manual setup.
@@ -56,9 +58,12 @@ IPC socket address used by the daemon's REQ/REP control plane. The CLI, tray, an
 # Change port
 export GITY_DAEMON_ADDR=tcp://127.0.0.1:8888
 
-# Use an in-process address (advanced)
-export GITY_DAEMON_ADDR=inproc://gity-daemon
+# Use an IPC socket path (Unix)
+export GITY_DAEMON_ADDR=ipc:///tmp/gity-daemon.sock
 ```
+
+`inproc://` addresses only work inside a single process and therefore cannot
+connect the separate CLI and daemon processes; use `tcp://` or `ipc://`.
 
 When the CLI launches the daemon (`gity daemon start`), it propagates this value to the daemon process automatically.
 
@@ -70,7 +75,7 @@ Address for the daemon's PUB/SUB notification socket. `gity events` and `gity lo
 
 | Default |
 |---------|
-| The daemon's default events address (set in code) |
+| `tcp://127.0.0.1:7558` |
 
 **Usage:**
 
@@ -86,13 +91,21 @@ Override this only when you have a reason to relocate the notification stream (e
 
 Overrides the command string written into `core.fsmonitor` during `gity register`.
 
-By default Gity uses `gity fsmonitor-helper`, which works whenever the `gity` binary is on `PATH`. Set this variable when you need an absolute path or a custom invocation (for example, when Git runs in an environment with a different `PATH`):
+The default is the quoted absolute path of the running `gity` binary followed by
+`fsmonitor-helper`, so it works regardless of `PATH`. Set this variable when you
+need a different invocation:
 
 ```bash
 export GITY_FSMONITOR_HELPER="/usr/local/bin/gity fsmonitor-helper"
 ```
 
-The override is read by `gity register` and recorded in the repo's `.git/config`.
+This variable is read by the **daemon** at start-up (not by `gity register`).
+Set it in the daemon's environment and restart the daemon for the change to
+take effect:
+
+```bash
+gity daemon stop && gity daemon start
+```
 
 ---
 
