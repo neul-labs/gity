@@ -630,7 +630,11 @@ impl Default for AdaptivePollInterval {
 impl AdaptivePollInterval {
     /// Returns the current poll interval based on time since last activity.
     pub fn current(&self) -> Duration {
-        let since_activity = self.last_activity.elapsed();
+        self.current_at(Instant::now())
+    }
+
+    fn current_at(&self, now: Instant) -> Duration {
+        let since_activity = now.saturating_duration_since(self.last_activity);
         if since_activity < self.idle_threshold {
             self.active_interval
         } else if since_activity < self.very_idle_threshold {
@@ -1752,6 +1756,98 @@ mod tests {
 
         shutdown.shutdown();
         runtime_task.await.unwrap();
+    }
+
+    #[test]
+    fn adaptive_poll_interval_defaults() {
+        let poll = AdaptivePollInterval::default();
+        assert_eq!(poll.active_interval, Duration::from_millis(50));
+        assert_eq!(poll.idle_interval, Duration::from_millis(250));
+        assert_eq!(poll.very_idle_interval, Duration::from_millis(500));
+        assert_eq!(poll.idle_threshold, Duration::from_secs(5));
+        assert_eq!(poll.very_idle_threshold, Duration::from_secs(30));
+        assert_eq!(poll.current(), poll.active_interval);
+    }
+
+    #[test]
+    fn adaptive_poll_interval_transitions_across_bands() {
+        let base = Instant::now();
+        let poll = AdaptivePollInterval {
+            last_activity: base,
+            ..Default::default()
+        };
+
+        assert_eq!(poll.current_at(base), poll.active_interval);
+        assert_eq!(
+            poll.current_at(base + poll.idle_threshold - Duration::from_nanos(1)),
+            poll.active_interval
+        );
+        assert_eq!(
+            poll.current_at(base + poll.idle_threshold),
+            poll.idle_interval
+        );
+        assert_eq!(
+            poll.current_at(base + poll.very_idle_threshold - Duration::from_nanos(1)),
+            poll.idle_interval
+        );
+        assert_eq!(
+            poll.current_at(base + poll.very_idle_threshold),
+            poll.very_idle_interval
+        );
+        assert_eq!(
+            poll.current_at(base + poll.very_idle_threshold + Duration::from_secs(30)),
+            poll.very_idle_interval
+        );
+
+        let custom = AdaptivePollInterval {
+            last_activity: base,
+            active_interval: Duration::from_millis(10),
+            idle_interval: Duration::from_millis(40),
+            very_idle_interval: Duration::from_millis(120),
+            idle_threshold: Duration::from_millis(15),
+            very_idle_threshold: Duration::from_millis(45),
+        };
+        assert_eq!(
+            custom.current_at(base + Duration::from_millis(14)),
+            Duration::from_millis(10)
+        );
+        assert_eq!(
+            custom.current_at(base + Duration::from_millis(15)),
+            Duration::from_millis(40)
+        );
+        assert_eq!(
+            custom.current_at(base + Duration::from_millis(45)),
+            Duration::from_millis(120)
+        );
+
+        let future_activity = AdaptivePollInterval {
+            last_activity: base + Duration::from_secs(1),
+            ..Default::default()
+        };
+        assert_eq!(
+            future_activity.current_at(base),
+            future_activity.active_interval
+        );
+    }
+
+    #[test]
+    fn adaptive_poll_interval_touch_resets_to_active() {
+        let start = Instant::now();
+        let mut poll = AdaptivePollInterval {
+            last_activity: start,
+            idle_threshold: Duration::from_millis(15),
+            very_idle_threshold: Duration::from_millis(30),
+            ..Default::default()
+        };
+        std::thread::sleep(Duration::from_millis(60));
+        let before_touch = Instant::now();
+        assert_eq!(poll.current(), poll.very_idle_interval);
+        assert_eq!(poll.current_at(before_touch), poll.very_idle_interval);
+
+        poll.touch();
+        // Fails if touch() is a no-op (before_touch - start >= 30ms);
+        // cannot flake post-touch because touch() sets last_activity >= before_touch.
+        assert_eq!(poll.current_at(before_touch), poll.active_interval);
     }
 
     fn init_temp_repo() -> (tempfile::TempDir, PathBuf) {
