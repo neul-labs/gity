@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `gity status` now reports changed submodules the same way `git status` does.
 - `gity register` only treats `/mnt/<drive letter>` paths as Windows drives under WSL, and detects network filesystems from the filesystem type alone, so paths like `/mnt/wsl` or `/mnt/data` no longer get a wrong warning.
 - A corrupt status cache entry is now treated as a cache miss instead of an error.
 - Windows builds: `git2` updated to 0.20 so libgit2 links.

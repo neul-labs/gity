@@ -827,6 +827,71 @@ fn test_working_tree_status_matches_git_status() {
     );
 }
 
+#[test]
+fn test_working_tree_status_matches_git_for_submodule_changes() {
+    let dir = TempDir::new().unwrap();
+    let parent = dir.path().join("parent");
+    create_test_repo(&parent);
+    create_test_repo(&dir.path().join("source"));
+
+    let git = |args: &[&str]| {
+        let output = Command::new("git")
+            .current_dir(&parent)
+            .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+            .args(["-c", "commit.gpgSign=false"])
+            .args(args)
+            .output()
+            .expect("run git");
+        assert!(
+            output.status.success(),
+            "git {args:?} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap()
+    };
+    git(&[
+        "-c",
+        "protocol.file.allow=always",
+        "submodule",
+        "add",
+        "../source",
+        "sub",
+    ]);
+    git(&["commit", "-m", "Add submodule"]);
+
+    let check_status = |expected: &str| {
+        let porcelain = git(&["status", "--porcelain"]);
+        assert_eq!(porcelain.trim_end(), expected);
+        let paths: Vec<_> = porcelain
+            .lines()
+            .map(|line| PathBuf::from(&line[3..]))
+            .collect();
+        assert_eq!(working_tree_status(&parent, &[]).expect("status"), paths);
+    };
+    check_status("");
+
+    // Move HEAD without leaving any uncommitted changes in the submodule.
+    git(&["-C", "sub", "commit", "--allow-empty", "-m", "Advance HEAD"]);
+    check_status(" M sub");
+
+    git(&["submodule", "update"]);
+    modify_file(&parent.join("sub"), "README.md", "Dirty\n");
+    check_status(" M sub");
+
+    git(&["config", "diff.ignoreSubmodules", "dirty"]);
+    check_status("");
+    git(&["config", "--unset", "diff.ignoreSubmodules"]);
+    git(&[
+        "config",
+        "-f",
+        ".gitmodules",
+        "submodule.sub.ignore",
+        "dirty",
+    ]);
+    git(&["commit", "-am", "Ignore dirty submodule"]);
+    check_status("");
+}
+
 /// Test that git config changes persist correctly
 #[test]
 fn test_git_config_fsmonitor_setting() {

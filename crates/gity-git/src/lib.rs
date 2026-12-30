@@ -116,8 +116,7 @@ pub fn working_tree_status(
     options
         .include_untracked(true)
         .recurse_untracked_dirs(true)
-        .renames_head_to_index(true)
-        .exclude_submodules(true);
+        .renames_head_to_index(true);
 
     if !focus_paths.is_empty() {
         for path in focus_paths {
