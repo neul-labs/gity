@@ -285,6 +285,14 @@ pub trait DaemonService: Send + Sync {
     async fn execute(&self, command: DaemonCommand) -> Result<DaemonResponse, DaemonError>;
 }
 
+/// Structured log entry emitted by the daemon.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LogEntry {
+    pub repo_path: PathBuf,
+    pub message: String,
+    pub timestamp: SystemTime,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -377,11 +385,4 @@ mod tests {
             panic!("expected status notification");
         }
     }
-}
-/// Structured log entry emitted by the daemon.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LogEntry {
-    pub repo_path: PathBuf,
-    pub message: String,
-    pub timestamp: SystemTime,
 }
