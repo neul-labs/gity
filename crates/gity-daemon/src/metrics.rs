@@ -9,12 +9,16 @@ use tracing::warn;
 #[derive(Clone)]
 pub struct MetricsRegistry {
     state: Arc<Mutex<MetricsState>>,
+    // Kept across calls: sysinfo derives CPU usage from the difference between
+    // two refreshes of the same process, so a fresh `System` always reads ~0.
+    system: Arc<Mutex<System>>,
 }
 
 impl Default for MetricsRegistry {
     fn default() -> Self {
         Self {
             state: Arc::new(Mutex::new(MetricsState::default())),
+            system: Arc::new(Mutex::new(System::new())),
         }
     }
 }
@@ -46,6 +50,31 @@ impl MetricsRegistry {
         }
     }
 
+    /// Samples this process's CPU and resident memory.
+    ///
+    /// Only the daemon's own process is refreshed, and the `System` is reused
+    /// between calls. CPU usage is therefore measured over the time since the
+    /// previous call; the first call after startup reports 0.
+    pub fn resource_snapshot(&self) -> ResourceSnapshot {
+        let pid = Pid::from_u32(std::process::id());
+        match self.system.lock() {
+            Ok(mut system) => {
+                system.refresh_process(pid);
+                match system.process(pid) {
+                    Some(process) => ResourceSnapshot {
+                        cpu_percent: process.cpu_usage(),
+                        rss_bytes: process.memory() * 1024,
+                    },
+                    None => ResourceSnapshot::default(),
+                }
+            }
+            Err(err) => {
+                warn!("metrics system poisoned: {err}");
+                ResourceSnapshot::default()
+            }
+        }
+    }
+
     fn update(&self, kind: JobKind, mutate: impl FnOnce(&mut JobMetrics)) {
         match self.state.lock() {
             Ok(mut state) => {
@@ -64,29 +93,44 @@ struct MetricsState {
     jobs: HashMap<JobKind, JobMetrics>,
 }
 
+/// CPU and memory for the daemon process. `cpu_percent` covers the time since
+/// the previous snapshot taken from the same registry.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ResourceSnapshot {
     pub cpu_percent: f32,
     pub rss_bytes: u64,
 }
 
-pub fn collect_resource_snapshot() -> ResourceSnapshot {
-    let pid = Pid::from_u32(std::process::id());
-    let mut system = System::new_all();
-    system.refresh_process(pid);
-    if let Some(process) = system.process(pid) {
-        ResourceSnapshot {
-            cpu_percent: process.cpu_usage(),
-            rss_bytes: process.memory() * 1024,
-        }
-    } else {
-        ResourceSnapshot::default()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn burn_cpu(duration: std::time::Duration) {
+        let start = std::time::Instant::now();
+        let mut acc: u64 = 0;
+        while start.elapsed() < duration {
+            acc = acc.wrapping_add(std::hint::black_box(1));
+        }
+        std::hint::black_box(acc);
+    }
+
+    #[test]
+    fn resource_snapshot_reports_cpu_between_calls() {
+        let metrics = MetricsRegistry::default();
+        // Burn CPU before the first sample too: sysinfo reports nothing until the
+        // process has nonzero tick counts, and a fresh test process may have none.
+        burn_cpu(std::time::Duration::from_millis(200));
+        let _ = metrics.resource_snapshot();
+        burn_cpu(std::time::Duration::from_millis(200));
+
+        let snapshot = metrics.resource_snapshot();
+        assert!(
+            snapshot.cpu_percent > 0.0,
+            "expected CPU usage > 0 after busy work, got {}",
+            snapshot.cpu_percent
+        );
+        assert!(snapshot.rss_bytes > 0);
+    }
 
     #[test]
     fn counters_increment_and_snapshot() {
