@@ -190,9 +190,14 @@ This is correct behavior:
 
 ### Submodules
 
-Submodules have their own `.git` directory (either inline or via `.git` file pointing to `../.git/modules/`).
+`gity status` reports a submodule's path in the parent repository when its HEAD
+differs from the recorded commit or its working tree is dirty. Gity uses
+libgit2's handling of `submodule.<name>.ignore` in `.gitmodules` and
+`diff.ignoreSubmodules` in Git config. A per-submodule override set only in
+`.git/config` may still produce different results from `git status`.
 
-Gity handles submodules by filtering paths containing `.git`:
+The fsmonitor helper still filters paths with a `.git` component, including a
+submodule's `.git` file or directory.
 
 ```rust
 fn is_git_internal_path(path: &Path) -> bool {
@@ -204,7 +209,7 @@ This filters:
 - `submodule/.git/HEAD` → filtered (submodule internals)
 - `submodule/src/lib.rs` → reported (submodule working tree)
 
-**Note**: Submodules are excluded from gity's `working_tree_status` calls (`.exclude_submodules(true)`). Each submodule should be registered separately if you want acceleration.
+Register a submodule separately to accelerate Git commands run inside it.
 
 ### Nested Git Repositories
 
